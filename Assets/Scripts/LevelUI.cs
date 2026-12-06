@@ -46,11 +46,33 @@ public class LevelUI : MonoBehaviour
         instance = null;
 
         int level = ProgressManager.GetLevelNumber(scene);
-        if (level <= 0) return;
+        if (level <= 0)
+        {
+            if (scene.name == "Credits")
+            {
+                var creditsHost = new GameObject("CreditsNavUI");
+                creditsHost.AddComponent<LevelUI>().BuildCreditsBack();
+            }
+            return;
+        }
 
         var host = new GameObject("LevelUI");
         instance = host.AddComponent<LevelUI>();
         instance.Build(level);
+    }
+
+    void BuildCreditsBack()
+    {
+        Canvas canvas = EnsureOverlayCanvas();
+        var backBtn = CreateSketchButton(canvas.transform, "CreditsBackButton", "BACK", 16, FontStyle.Bold, GetButtonSprite(),
+            new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, Vector2.zero, ProgressManager.LoadMenu);
+        var rt = backBtn.GetComponent<RectTransform>();
+        rt.pivot = new Vector2(0f, 1f);
+        rt.anchoredPosition = new Vector2(12f, -12f);
+        rt.sizeDelta = new Vector2(96f, 38f);
+        var txt = backBtn.GetComponentInChildren<Text>();
+        GameLocalization.EnableBestFit(txt, 11);
+        GameLocalization.AttachLanguageYG(txt, "BACK", "НАЗАД", "GERİ");
     }
 
     public static void MarkLevelWon() => levelWon = true;
@@ -145,7 +167,7 @@ public class LevelUI : MonoBehaviour
         NormalizeSceneHud(root);
 
         // Win overlay
-        winPanel = CreateModalCard(root, "WinPanel", new Vector2(460f, 320f), out Transform winCard);
+        winPanel = CreateModalCard(root, "WinPanel", new Vector2(440f, 270f), out Transform winCard);
         winTitleText = CreateText(winCard, "WinTitle", GameLocalization.FormatLevelComplete(level), 30, FontStyle.Bold, InkColor,
             TextAnchor.MiddleCenter, new Vector2(0.06f, 0.70f), new Vector2(0.94f, 0.90f), Vector2.zero, Vector2.zero);
         GameLocalization.EnableBestFit(winTitleText, 18);
@@ -183,7 +205,7 @@ public class LevelUI : MonoBehaviour
         winPanel.SetActive(false);
 
         // Lose overlay
-        losePanel = CreateModalCard(root, "LosePanel", new Vector2(420f, 270f), out Transform loseCard);
+        losePanel = CreateModalCard(root, "LosePanel", new Vector2(400f, 230f), out Transform loseCard);
         var loseTitleTxt = CreateText(loseCard, "LoseTitle", "TRAIN DERAILED!", 30, FontStyle.Bold, InkColor, TextAnchor.MiddleCenter,
             new Vector2(0.06f, 0.62f), new Vector2(0.94f, 0.88f), Vector2.zero, Vector2.zero);
         GameLocalization.EnableBestFit(loseTitleTxt, 16);

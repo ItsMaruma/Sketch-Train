@@ -1,3 +1,5 @@
+Authorization v1.024
 AutoTranslateLangs v1.01
 InterstitialAdv v1.03
 Localization v1.03
+Storage v1.04

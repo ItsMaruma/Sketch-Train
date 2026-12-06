@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using YG;
 
 /// <summary>
 /// Persistent audio controller handling BGM, gameplay loops, UI/event SFX, mute persistence,
@@ -65,6 +66,19 @@ public class AudioManager : MonoBehaviour
 
         SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneLoaded += OnSceneLoaded;
+
+        YG2.onGetSDKData -= HandleSDKData;
+        YG2.onGetSDKData += HandleSDKData;
+        if (YG2.isSDKEnabled) HandleSDKData();
+    }
+
+    void HandleSDKData()
+    {
+        if (YG2.saves == null || YG2.saves.idSave <= 0) return;
+        IsMuted = YG2.saves.audioMuted;
+        PlayerPrefs.SetInt(MutePrefKey, IsMuted ? 1 : 0);
+        PlayerPrefs.Save();
+        ApplyMuteState();
     }
 
     AudioSource CreateSource(bool loop, float volume, AudioClip clip)
@@ -83,6 +97,7 @@ public class AudioManager : MonoBehaviour
         if (instance == this)
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            YG2.onGetSDKData -= HandleSDKData;
             instance = null;
         }
     }
@@ -128,6 +143,11 @@ public class AudioManager : MonoBehaviour
         IsMuted = muted;
         PlayerPrefs.SetInt(MutePrefKey, muted ? 1 : 0);
         PlayerPrefs.Save();
+        if (YG2.saves != null)
+        {
+            YG2.saves.audioMuted = muted;
+            if (YG2.isSDKEnabled) YG2.SaveProgress();
+        }
         if (instance != null) instance.ApplyMuteState();
     }
 
