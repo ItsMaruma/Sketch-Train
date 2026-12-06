@@ -249,6 +249,7 @@ public class LevelUI : MonoBehaviour
 
     internal static Font GetFont()
     {
+        if (cachedFont == null) cachedFont = Resources.Load<Font>("UI/GameFont");
         if (cachedFont == null) cachedFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         return cachedFont;
     }

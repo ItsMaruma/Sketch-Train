@@ -63,3 +63,8 @@ crashlytics-build.properties
 .vscode/
 *.slnx
 
+# Yandex Games / PluginYG2 build archives & logs
+*.zip
+Assets/PluginYourGames/Editor/BuildLogYG2.txt
+Assets/PluginYourGames/Editor/BuildLogYG2.txt.meta
+

@@ -448,7 +448,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_FontData:
-    m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+    m_Font: {fileID: 12800000, guid: a977ddcc0653ebf9596d81f4294653f9, type: 3}
     m_FontSize: 14
     m_FontStyle: 1
     m_BestFit: 1
@@ -515,7 +515,8 @@ MonoBehaviour:
       de: 0
       hi: 0
     fonts:
-      defaultFont: []
+      defaultFont:
+      - {fileID: 12800000, guid: a977ddcc0653ebf9596d81f4294653f9, type: 3}
       ru: []
       en: []
       tr: []
@@ -874,6 +875,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 803810784}
     m_Modifications:
+    - target: {fileID: 865965478, guid: bee849a6dfc2bcb40a1130d6dd5897c4, type: 3}
+      propertyPath: m_FontData.m_Font
+      value: 
+      objectReference: {fileID: 12800000, guid: a977ddcc0653ebf9596d81f4294653f9,
+        type: 3}
     - target: {fileID: 4499156564686084180, guid: bee849a6dfc2bcb40a1130d6dd5897c4,
         type: 3}
       propertyPath: m_Name
