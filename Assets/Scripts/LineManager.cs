@@ -36,7 +36,7 @@ public class LineManager : MonoBehaviour
 
     void Update()
     {
-        if (LevelUI.IsOverlayOpen || mainCamera == null || inkBottle == null)
+        if (LevelUI.IsOverlayOpen || YandexGamesBridge.IsBlockedByPlatform || mainCamera == null || inkBottle == null)
         {
             AudioManager.SetDrawingActive(false);
             return;

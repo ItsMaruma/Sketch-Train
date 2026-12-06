@@ -30,16 +30,27 @@ public class LevelSelectUI : MonoBehaviour
         Sprite buttonSprite = LevelUI.GetButtonSprite();
 
         // Header bar: Back (left), Title (center), Continue (right)
-        LevelUI.CreateSketchButton(root, "LS_BackButton", "BACK", 20, FontStyle.Bold, buttonSprite,
+        var backBtn = LevelUI.CreateSketchButton(root, "LS_BackButton", "BACK", 20, FontStyle.Bold, buttonSprite,
             new Vector2(0.04f, 0.85f), new Vector2(0.18f, 0.94f), Vector2.zero, Vector2.zero,
             ProgressManager.LoadMenu);
+        var backTxt = backBtn.GetComponentInChildren<Text>();
+        GameLocalization.EnableBestFit(backTxt, 12);
+        GameLocalization.AttachLanguageYG(backTxt, "BACK", "НАЗАД", "GERİ");
 
-        LevelUI.CreateText(root, "LS_Title", "SELECT LEVEL", 42, FontStyle.Bold, LevelUI.InkColor,
-            TextAnchor.MiddleCenter, new Vector2(0.24f, 0.84f), new Vector2(0.72f, 0.96f), Vector2.zero, Vector2.zero);
+        var titleTxt = LevelUI.CreateText(root, "LS_Title", "SELECT LEVEL", 42, FontStyle.Bold, LevelUI.InkColor,
+            TextAnchor.MiddleCenter, new Vector2(0.22f, 0.84f), new Vector2(0.71f, 0.96f), Vector2.zero, Vector2.zero);
+        GameLocalization.EnableBestFit(titleTxt, 20);
+        GameLocalization.AttachLanguageYG(titleTxt, "SELECT LEVEL", "ВЫБОР УРОВНЯ", "SEVİYE SEÇ");
 
-        LevelUI.CreateSketchButton(root, "LS_ContinueButton", $"CONTINUE (LVL {unlocked})", 18, FontStyle.Bold, buttonSprite,
-            new Vector2(0.74f, 0.85f), new Vector2(0.96f, 0.94f), Vector2.zero, Vector2.zero,
+        var continueBtn = LevelUI.CreateSketchButton(root, "LS_ContinueButton", GameLocalization.FormatContinue(unlocked), 18, FontStyle.Bold, buttonSprite,
+            new Vector2(0.73f, 0.85f), new Vector2(0.96f, 0.94f), Vector2.zero, Vector2.zero,
             () => ProgressManager.LoadLevel(unlocked));
+        var continueTxt = continueBtn.GetComponentInChildren<Text>();
+        GameLocalization.EnableBestFit(continueTxt, 11);
+        GameLocalization.BindDynamic(this, () =>
+        {
+            if (continueTxt != null) continueTxt.text = GameLocalization.FormatContinue(unlocked);
+        });
 
         // 3 rows x 4 columns grid for 12 levels
         const int cols = 4;
@@ -75,13 +86,34 @@ public class LevelSelectUI : MonoBehaviour
             LevelUI.CreateText(btn.transform, "Number", level.ToString(), 28, FontStyle.Bold, ink,
                 TextAnchor.MiddleCenter, new Vector2(0.08f, 0.50f), new Vector2(0.92f, 0.84f), Vector2.zero, Vector2.zero);
 
-            string title = ProgressManager.GetLevelTitle(level);
-            LevelUI.CreateText(btn.transform, "Title", title, 15, FontStyle.Bold, ink,
+            var tileTitle = LevelUI.CreateText(btn.transform, "Title", GameLocalization.GetLevelTitle(level), 15, FontStyle.Bold, ink,
                 TextAnchor.MiddleCenter, new Vector2(0.06f, 0.30f), new Vector2(0.94f, 0.52f), Vector2.zero, Vector2.zero);
+            GameLocalization.EnableBestFit(tileTitle, 10);
+            int capturedLevel = level;
+            GameLocalization.BindDynamic(this, () =>
+            {
+                if (tileTitle != null) tileTitle.text = GameLocalization.GetLevelTitle(capturedLevel);
+            });
 
-            string sub = isUnlocked ? (bestCoal > 0 ? $"Coal: {bestCoal}" : "Ready") : "LOCKED";
-            LevelUI.CreateText(btn.transform, "Sub", sub, 13, FontStyle.Normal, ink,
+            var subTxt = LevelUI.CreateText(btn.transform, "Sub", string.Empty, 13, FontStyle.Normal, ink,
                 TextAnchor.MiddleCenter, new Vector2(0.06f, 0.14f), new Vector2(0.94f, 0.31f), Vector2.zero, Vector2.zero);
+            GameLocalization.EnableBestFit(subTxt, 10);
+            if (!isUnlocked)
+            {
+                GameLocalization.AttachLanguageYG(subTxt, "LOCKED", "ЗАКРЫТО", "KİLİTLİ");
+            }
+            else if (bestCoal > 0)
+            {
+                int capturedCoal = bestCoal;
+                GameLocalization.BindDynamic(this, () =>
+                {
+                    if (subTxt != null) subTxt.text = GameLocalization.FormatCoalBest(capturedCoal);
+                });
+            }
+            else
+            {
+                GameLocalization.AttachLanguageYG(subTxt, "Ready", "Готово", "Hazır");
+            }
         }
     }
 }

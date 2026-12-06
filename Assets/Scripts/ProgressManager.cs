@@ -52,8 +52,7 @@ public static class ProgressManager
 
     public static string GetLevelTitle(int level)
     {
-        if (level >= 1 && level <= LevelTitles.Length) return LevelTitles[level - 1];
-        return $"Level {level}";
+        return GameLocalization.GetLevelTitle(level);
     }
 
     public static void SaveLevelResult(int level, int coal)

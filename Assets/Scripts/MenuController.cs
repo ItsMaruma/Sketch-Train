@@ -103,23 +103,34 @@ public class MenuController : MonoBehaviour
 
         Sprite btnSprite = LevelUI.GetButtonSprite();
 
-        CreateCenteredButton(menuRootRt, "PlayButton", "PLAY", 23, btnSprite,
+        var playBtn = CreateCenteredButton(menuRootRt, "PlayButton", "PLAY", 23, btnSprite,
             new Vector2(0.5f, 0.675f), new Vector2(240f, 56f), OnPlayClicked);
+        var playTxt = playBtn.GetComponentInChildren<Text>();
+        GameLocalization.EnableBestFit(playTxt, 14);
+        GameLocalization.AttachLanguageYG(playTxt, "PLAY", "ИГРАТЬ", "OYNA");
 
-        CreateCenteredButton(menuRootRt, "CreditsButton", "CREDITS", 18, btnSprite,
+        var creditsBtn = CreateCenteredButton(menuRootRt, "CreditsButton", "CREDITS", 18, btnSprite,
             new Vector2(0.5f, 0.575f), new Vector2(196f, 46f), () =>
             {
                 if (!launching) SceneTransition.LoadScene("Credits");
             });
+        var creditsTxt = creditsBtn.GetComponentInChildren<Text>();
+        GameLocalization.EnableBestFit(creditsTxt, 12);
+        GameLocalization.AttachLanguageYG(creditsTxt, "CREDITS", "ТИТРЫ", "EMEĞİ GEÇENLER");
 
         Text soundLabel = null;
-        var soundBtn = CreateCenteredButton(menuRootRt, "SoundButton", AudioManager.IsMuted ? "MUTED" : "SOUND", 16, btnSprite,
+        var soundBtn = CreateCenteredButton(menuRootRt, "SoundButton", GameLocalization.SoundLabel(AudioManager.IsMuted), 16, btnSprite,
             new Vector2(0.5f, 0.485f), new Vector2(168f, 42f), () =>
             {
                 AudioManager.ToggleMute();
-                if (soundLabel != null) soundLabel.text = AudioManager.IsMuted ? "MUTED" : "SOUND";
+                if (soundLabel != null) soundLabel.text = GameLocalization.SoundLabel(AudioManager.IsMuted);
             });
         soundLabel = soundBtn.GetComponentInChildren<Text>();
+        GameLocalization.EnableBestFit(soundLabel, 11);
+        GameLocalization.BindDynamic(this, () =>
+        {
+            if (soundLabel != null) soundLabel.text = GameLocalization.SoundLabel(AudioManager.IsMuted);
+        });
     }
 
     static Button CreateCenteredButton(

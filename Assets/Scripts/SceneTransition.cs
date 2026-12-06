@@ -91,6 +91,9 @@ public class SceneTransition : MonoBehaviour
         // Wait one frame so newly loaded scene UI & camera settle before fading in
         yield return null;
 
+        // Hold curtain until any platform ad/pause closes
+        while (YandexGamesBridge.IsBlockedByPlatform) yield return null;
+
         yield return Fade(1f, 0f, fadeIn);
 
         overlayGroup.blocksRaycasts = false;

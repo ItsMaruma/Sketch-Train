@@ -28,6 +28,7 @@ public class LevelUI : MonoBehaviour
     Text winCoalText;
     Text nextButtonLabel;
     int currentLevel;
+    int lastCoalCollected;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Init()
@@ -59,10 +60,10 @@ public class LevelUI : MonoBehaviour
         if (instance == null || levelLost) return;
         levelWon = true;
         IsOverlayOpen = true;
+        instance.lastCoalCollected = coalCollected;
+        YandexGamesBridge.NotifyLevelCompleted(levelNumber);
         instance.losePanel.SetActive(false);
-        instance.winTitleText.text = $"LEVEL {levelNumber} COMPLETE!";
-        instance.winCoalText.text = $"Coal Collected: {coalCollected}";
-        instance.nextButtonLabel.text = levelNumber >= ProgressManager.TotalLevels ? "CREDITS" : "NEXT LEVEL";
+        instance.RefreshWinOverlayTexts();
         instance.winPanel.SetActive(true);
     }
 
@@ -71,8 +72,23 @@ public class LevelUI : MonoBehaviour
         if (instance == null || levelWon || levelLost) return;
         levelLost = true;
         IsOverlayOpen = true;
+        YandexGamesBridge.NotifyLevelEnded();
         instance.winPanel.SetActive(false);
         instance.losePanel.SetActive(true);
+    }
+
+    void RefreshWinOverlayTexts()
+    {
+        if (winTitleText != null)
+            winTitleText.text = GameLocalization.FormatLevelComplete(currentLevel);
+        if (winCoalText != null)
+            winCoalText.text = GameLocalization.FormatCoalCollected(lastCoalCollected);
+        if (nextButtonLabel != null)
+        {
+            nextButtonLabel.text = currentLevel >= ProgressManager.TotalLevels
+                ? GameLocalization.Pick("CREDITS", "ТИТРЫ", "EMEĞİ GEÇENLER")
+                : GameLocalization.Pick("NEXT LEVEL", "ДАЛЕЕ", "SONRAKİ SEVİYE");
+        }
     }
 
     void Build(int level)
@@ -89,8 +105,13 @@ public class LevelUI : MonoBehaviour
         badgeRt.pivot = new Vector2(0f, 1f);
         badgeRt.anchoredPosition = new Vector2(12f, -12f);
         badgeRt.sizeDelta = new Vector2(78f, 38f);
-        CreateText(badge.transform, "LevelBadge", $"LVL {level}", 16, FontStyle.Bold, InkColor, TextAnchor.MiddleCenter,
+        var badgeTxt = CreateText(badge.transform, "LevelBadge", GameLocalization.FormatLevelShort(level), 16, FontStyle.Bold, InkColor, TextAnchor.MiddleCenter,
             Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
+        GameLocalization.EnableBestFit(badgeTxt, 11);
+        GameLocalization.BindDynamic(this, () =>
+        {
+            if (badgeTxt != null) badgeTxt.text = GameLocalization.FormatLevelShort(currentLevel);
+        });
 
         var menuBtn = CreateSketchButton(root, "MenuHudButton", "MENU", 15, FontStyle.Bold, GetBoxSprite(),
             new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, Vector2.zero,
@@ -99,52 +120,91 @@ public class LevelUI : MonoBehaviour
         menuRt.pivot = new Vector2(0f, 1f);
         menuRt.anchoredPosition = new Vector2(96f, -12f);
         menuRt.sizeDelta = new Vector2(78f, 38f);
+        var menuTxt = menuBtn.GetComponentInChildren<Text>();
+        GameLocalization.EnableBestFit(menuTxt, 10);
+        GameLocalization.AttachLanguageYG(menuTxt, "MENU", "МЕНЮ", "MENÜ");
 
         Text soundLabel = null;
-        var soundBtn = CreateSketchButton(root, "SoundHudButton", AudioManager.IsMuted ? "MUTED" : "SOUND", 14,
+        var soundBtn = CreateSketchButton(root, "SoundHudButton", GameLocalization.SoundLabel(AudioManager.IsMuted), 14,
             FontStyle.Bold, GetBoxSprite(), new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, Vector2.zero, () =>
             {
                 AudioManager.ToggleMute();
-                if (soundLabel != null) soundLabel.text = AudioManager.IsMuted ? "MUTED" : "SOUND";
+                if (soundLabel != null) soundLabel.text = GameLocalization.SoundLabel(AudioManager.IsMuted);
             });
         soundLabel = soundBtn.GetComponentInChildren<Text>();
         var soundRt = soundBtn.GetComponent<RectTransform>();
         soundRt.pivot = new Vector2(0f, 1f);
         soundRt.anchoredPosition = new Vector2(180f, -12f);
         soundRt.sizeDelta = new Vector2(82f, 38f);
+        GameLocalization.EnableBestFit(soundLabel, 9);
+        GameLocalization.BindDynamic(this, () =>
+        {
+            if (soundLabel != null) soundLabel.text = GameLocalization.SoundLabel(AudioManager.IsMuted);
+        });
 
         NormalizeSceneHud(root);
 
         // Win overlay
         winPanel = CreateModalCard(root, "WinPanel", new Vector2(460f, 320f), out Transform winCard);
-        winTitleText = CreateText(winCard, "WinTitle", $"LEVEL {level} COMPLETE!", 30, FontStyle.Bold, InkColor,
+        winTitleText = CreateText(winCard, "WinTitle", GameLocalization.FormatLevelComplete(level), 30, FontStyle.Bold, InkColor,
             TextAnchor.MiddleCenter, new Vector2(0.06f, 0.70f), new Vector2(0.94f, 0.90f), Vector2.zero, Vector2.zero);
-        winCoalText = CreateText(winCard, "WinCoal", "Coal Collected: 0", 22, FontStyle.Normal, InkColor,
+        GameLocalization.EnableBestFit(winTitleText, 18);
+
+        winCoalText = CreateText(winCard, "WinCoal", GameLocalization.FormatCoalCollected(0), 22, FontStyle.Normal, InkColor,
             TextAnchor.MiddleCenter, new Vector2(0.06f, 0.52f), new Vector2(0.94f, 0.68f), Vector2.zero, Vector2.zero);
+        GameLocalization.EnableBestFit(winCoalText, 14);
 
         var nextBtn = CreateSketchButton(winCard, "NextButton", "NEXT LEVEL", 22, FontStyle.Bold, GetButtonSprite(),
-            new Vector2(0.10f, 0.28f), new Vector2(0.90f, 0.48f), Vector2.zero, Vector2.zero,
-            () => ProgressManager.LoadLevel(currentLevel + 1));
+            new Vector2(0.10f, 0.28f), new Vector2(0.90f, 0.48f), Vector2.zero, Vector2.zero, () =>
+            {
+                YandexGamesBridge.TryShowInterstitialOnTransition(currentLevel);
+                ProgressManager.LoadLevel(currentLevel + 1);
+            });
         nextButtonLabel = nextBtn.GetComponentInChildren<Text>();
+        GameLocalization.EnableBestFit(nextButtonLabel, 14);
+        GameLocalization.BindDynamic(this, RefreshWinOverlayTexts);
 
-        CreateSketchButton(winCard, "ReplayButton", "REPLAY", 19, FontStyle.Bold, GetButtonSprite(),
-            new Vector2(0.10f, 0.08f), new Vector2(0.48f, 0.24f), Vector2.zero, Vector2.zero,
-            () => ProgressManager.LoadLevel(currentLevel));
-        CreateSketchButton(winCard, "WinLevelsButton", "LEVELS", 19, FontStyle.Bold, GetButtonSprite(),
+        var replayBtn = CreateSketchButton(winCard, "ReplayButton", "REPLAY", 19, FontStyle.Bold, GetButtonSprite(),
+            new Vector2(0.10f, 0.08f), new Vector2(0.48f, 0.24f), Vector2.zero, Vector2.zero, () =>
+            {
+                YandexGamesBridge.NotifyRetryAndMaybeShowAd(currentLevel);
+                ProgressManager.LoadLevel(currentLevel);
+            });
+        var replayTxt = replayBtn.GetComponentInChildren<Text>();
+        GameLocalization.EnableBestFit(replayTxt, 12);
+        GameLocalization.AttachLanguageYG(replayTxt, "REPLAY", "ЗАНОВО", "TEKRAR");
+
+        var winLevelsBtn = CreateSketchButton(winCard, "WinLevelsButton", "LEVELS", 19, FontStyle.Bold, GetButtonSprite(),
             new Vector2(0.52f, 0.08f), new Vector2(0.90f, 0.24f), Vector2.zero, Vector2.zero,
             ProgressManager.LoadLevelSelect);
+        var winLevelsTxt = winLevelsBtn.GetComponentInChildren<Text>();
+        GameLocalization.EnableBestFit(winLevelsTxt, 12);
+        GameLocalization.AttachLanguageYG(winLevelsTxt, "LEVELS", "УРОВНИ", "SEVİYELER");
         winPanel.SetActive(false);
 
         // Lose overlay
         losePanel = CreateModalCard(root, "LosePanel", new Vector2(420f, 270f), out Transform loseCard);
-        CreateText(loseCard, "LoseTitle", "TRAIN DERAILED!", 30, FontStyle.Bold, InkColor, TextAnchor.MiddleCenter,
+        var loseTitleTxt = CreateText(loseCard, "LoseTitle", "TRAIN DERAILED!", 30, FontStyle.Bold, InkColor, TextAnchor.MiddleCenter,
             new Vector2(0.06f, 0.62f), new Vector2(0.94f, 0.88f), Vector2.zero, Vector2.zero);
-        CreateSketchButton(loseCard, "RetryButton", "RETRY", 22, FontStyle.Bold, GetButtonSprite(),
-            new Vector2(0.14f, 0.34f), new Vector2(0.86f, 0.56f), Vector2.zero, Vector2.zero,
-            () => ProgressManager.LoadLevel(currentLevel));
-        CreateSketchButton(loseCard, "LoseLevelsButton", "LEVELS", 19, FontStyle.Bold, GetButtonSprite(),
+        GameLocalization.EnableBestFit(loseTitleTxt, 16);
+        GameLocalization.AttachLanguageYG(loseTitleTxt, "TRAIN DERAILED!", "ПОЕЗД СОШЁЛ С РЕЛЬСОВ!", "TREN RAYDAN ÇIKTI!");
+
+        var retryBtn = CreateSketchButton(loseCard, "RetryButton", "RETRY", 22, FontStyle.Bold, GetButtonSprite(),
+            new Vector2(0.14f, 0.34f), new Vector2(0.86f, 0.56f), Vector2.zero, Vector2.zero, () =>
+            {
+                YandexGamesBridge.NotifyRetryAndMaybeShowAd(currentLevel);
+                ProgressManager.LoadLevel(currentLevel);
+            });
+        var retryTxt = retryBtn.GetComponentInChildren<Text>();
+        GameLocalization.EnableBestFit(retryTxt, 14);
+        GameLocalization.AttachLanguageYG(retryTxt, "RETRY", "ЗАНОВО", "TEKRAR DENE");
+
+        var loseLevelsBtn = CreateSketchButton(loseCard, "LoseLevelsButton", "LEVELS", 19, FontStyle.Bold, GetButtonSprite(),
             new Vector2(0.14f, 0.10f), new Vector2(0.86f, 0.30f), Vector2.zero, Vector2.zero,
             ProgressManager.LoadLevelSelect);
+        var loseLevelsTxt = loseLevelsBtn.GetComponentInChildren<Text>();
+        GameLocalization.EnableBestFit(loseLevelsTxt, 12);
+        GameLocalization.AttachLanguageYG(loseLevelsTxt, "LEVELS", "УРОВНИ", "SEVİYELER");
         losePanel.SetActive(false);
     }
 

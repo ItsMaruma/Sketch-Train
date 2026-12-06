@@ -59,7 +59,7 @@ public class TrainStationBehaviour : MonoBehaviour
         if (coalCollectedText != null)
         {
             coalCollectedText.enabled = true;
-            coalCollectedText.text = "Coal Collected: " + coalCollected;
+            coalCollectedText.text = GameLocalization.FormatCoalCollected(coalCollected);
         }
         yield return new WaitForSeconds(0.8f);
         LevelUI.ShowWin(lvl > 0 ? lvl : 1, coalCollected);
