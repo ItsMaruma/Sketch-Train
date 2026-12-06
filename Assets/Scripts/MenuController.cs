@@ -89,7 +89,7 @@ public class MenuController : MonoBehaviour
         var titleTxt = LevelUI.CreateText(menuRootRt, "Title", "SKETCH TRAIN", 60, FontStyle.Bold, titleInk,
             TextAnchor.MiddleCenter, new Vector2(0.10f, 0.78f), new Vector2(0.90f, 0.95f), Vector2.zero, Vector2.zero);
         GameLocalization.EnableBestFit(titleTxt, 28);
-        GameLocalization.AttachLanguageYG(titleTxt, "SKETCH TRAIN", "РИСОВАННЫЙ ПОЕЗД", "ÇİZİM TRENİ");
+        GameLocalization.AttachLanguageYG(titleTxt, "SKETCH TRAIN", "НАРИСОВАННЫЙ ПОЕЗД", "ÇİZİM TRENİ");
 
         // Hand-drawn ink underline bar beneath title
         var barGo = new GameObject("TitleUnderline", typeof(RectTransform), typeof(Image));
