@@ -28,6 +28,8 @@ public class MenuController : MonoBehaviour
         public float YOffset;
     }
 
+    static bool introPlayed;
+
     readonly List<BackdropProp> props = new List<BackdropProp>();
     readonly List<Transform> wheels = new List<Transform>();
 
@@ -35,10 +37,12 @@ public class MenuController : MonoBehaviour
     LineRenderer trackLine;
     CanvasGroup menuCanvasGroup;
     RectTransform menuRootRt;
+    ParticleSystem trainSmoke;
 
     float trainX;
     float camPanLerp;
     bool launching;
+    bool playingIntro;
 
     static float TrackY(float x)
     {
@@ -59,10 +63,17 @@ public class MenuController : MonoBehaviour
         SetupTrackLine();
         SetupProps();
         UpdateBackdrop(0f);
+
+        if (!introPlayed)
+        {
+            introPlayed = true;
+            StartCoroutine(IntroSplashRoutine());
+        }
     }
 
     void Update()
     {
+        if (playingIntro) return;
         float dt = Time.deltaTime;
         trainX += TrainSpeed * dt;
         UpdateBackdrop(dt);
@@ -109,13 +120,14 @@ public class MenuController : MonoBehaviour
         CreateCenteredButton(menuRootRt, "CreditsButton", "CREDITS", 18, btnSprite,
             new Vector2(0.5f, 0.575f), new Vector2(196f, 46f), () =>
             {
-                if (!launching) SceneTransition.LoadScene("Credits");
+                if (!launching && !playingIntro) SceneTransition.LoadScene("Credits");
             });
 
         Text soundLabel = null;
         var soundBtn = CreateCenteredButton(menuRootRt, "SoundButton", AudioManager.IsMuted ? "MUTED" : "SOUND", 16, btnSprite,
             new Vector2(0.5f, 0.485f), new Vector2(168f, 42f), () =>
             {
+                if (playingIntro) return;
                 AudioManager.ToggleMute();
                 if (soundLabel != null) soundLabel.text = AudioManager.IsMuted ? "MUTED" : "SOUND";
             });
@@ -142,8 +154,8 @@ public class MenuController : MonoBehaviour
 
         if (trainTransform != null)
         {
-            var ps = trainTransform.GetComponentInChildren<ParticleSystem>();
-            if (ps != null && !ps.isPlaying) ps.Play();
+            trainSmoke = trainTransform.GetComponentInChildren<ParticleSystem>();
+            if (trainSmoke != null && !trainSmoke.isPlaying) trainSmoke.Play();
         }
     }
 
@@ -278,7 +290,7 @@ public class MenuController : MonoBehaviour
 
     public void OnPlayClicked()
     {
-        if (SceneTransition.IsTransitioning || launching) return;
+        if (SceneTransition.IsTransitioning || launching || playingIntro) return;
 
         if (!ProgressManager.HasStartedGame())
         {
@@ -342,5 +354,130 @@ public class MenuController : MonoBehaviour
         if (mainCam != null) mainCam.orthographicSize = 2.75f;
 
         SceneTransition.LoadScene("Level 1", 0.35f, 0.45f);
+    }
+
+    IEnumerator IntroSplashRoutine()
+    {
+        playingIntro = true;
+        if (menuCanvasGroup != null)
+        {
+            menuCanvasGroup.alpha = 0f;
+            menuCanvasGroup.interactable = false;
+            menuCanvasGroup.blocksRaycasts = false;
+        }
+
+        if (trainSmoke != null) trainSmoke.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        var backdropRenderers = CollectBackdropRenderers();
+        Color trackBaseColor = trackLine != null ? trackLine.startColor : Color.black;
+        SetBackdropAlpha(backdropRenderers, trackBaseColor, 0f);
+
+        Canvas canvas = LevelUI.EnsureOverlayCanvas();
+        var splashGo = new GameObject("IntroSplash", typeof(RectTransform), typeof(CanvasGroup));
+        splashGo.transform.SetParent(canvas.transform, false);
+        var splashRt = splashGo.GetComponent<RectTransform>();
+        splashRt.anchorMin = Vector2.zero;
+        splashRt.anchorMax = Vector2.one;
+        splashRt.offsetMin = Vector2.zero;
+        splashRt.offsetMax = Vector2.zero;
+        var splashCg = splashGo.GetComponent<CanvasGroup>();
+        splashCg.alpha = 0f;
+        splashCg.blocksRaycasts = false;
+        splashCg.interactable = false;
+
+        var brandTxt = LevelUI.CreateText(splashRt, "BrandText", "ItsMaruma", 56, FontStyle.Bold,
+            new Color(0.15f, 0.15f, 0.15f, 1f), TextAnchor.MiddleCenter,
+            new Vector2(0.10f, 0.35f), new Vector2(0.90f, 0.65f), Vector2.zero, Vector2.zero);
+        brandTxt.resizeTextForBestFit = true;
+        brandTxt.resizeTextMinSize = 28;
+        brandTxt.resizeTextMaxSize = 56;
+        var brandRt = brandTxt.GetComponent<RectTransform>();
+
+        yield return null;
+
+        yield return AnimateSplashPhase(0.40f, t =>
+        {
+            float smooth = t * t * (3f - 2f * t);
+            splashCg.alpha = smooth;
+            brandRt.anchoredPosition = new Vector2(0f, Mathf.Lerp(-12f, 0f, smooth));
+        });
+
+        yield return AnimateSplashPhase(0.60f, null);
+
+        yield return AnimateSplashPhase(0.40f, t =>
+        {
+            float smooth = t * t * (3f - 2f * t);
+            splashCg.alpha = 1f - smooth;
+            brandRt.anchoredPosition = new Vector2(0f, Mathf.Lerp(0f, 10f, smooth));
+        });
+
+        Destroy(splashGo);
+        playingIntro = false;
+        if (trainSmoke != null) trainSmoke.Play();
+
+        float revealElapsed = 0f;
+        const float revealDur = 0.35f;
+        while (revealElapsed < revealDur)
+        {
+            revealElapsed += Time.unscaledDeltaTime;
+            float smooth = Mathf.Clamp01(revealElapsed / revealDur);
+            smooth = smooth * smooth * (3f - 2f * smooth);
+            if (menuCanvasGroup != null) menuCanvasGroup.alpha = smooth;
+            SetBackdropAlpha(backdropRenderers, trackBaseColor, smooth);
+            yield return null;
+        }
+
+        if (menuCanvasGroup != null)
+        {
+            menuCanvasGroup.alpha = 1f;
+            menuCanvasGroup.interactable = true;
+            menuCanvasGroup.blocksRaycasts = true;
+        }
+        SetBackdropAlpha(backdropRenderers, trackBaseColor, 1f);
+    }
+
+    static IEnumerator AnimateSplashPhase(float duration, System.Action<float> onStep)
+    {
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            if (Input.GetMouseButtonDown(0) || Input.anyKeyDown) break;
+            elapsed += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            onStep?.Invoke(Mathf.Clamp01(elapsed / duration));
+            yield return null;
+        }
+    }
+
+    List<(SpriteRenderer sr, Color baseColor)> CollectBackdropRenderers()
+    {
+        var list = new List<(SpriteRenderer, Color)>();
+        AddRenderersFrom(trainTransform, list);
+        AddRenderersFrom(crateTransform, list);
+        for (int i = 0; i < props.Count; i++) AddRenderersFrom(props[i].Transform, list);
+        return list;
+    }
+
+    static void AddRenderersFrom(Transform root, List<(SpriteRenderer, Color)> list)
+    {
+        if (root == null) return;
+        foreach (var sr in root.GetComponentsInChildren<SpriteRenderer>(true))
+            list.Add((sr, sr.color));
+    }
+
+    void SetBackdropAlpha(List<(SpriteRenderer sr, Color baseColor)> renderers, Color trackBaseColor, float alpha)
+    {
+        for (int i = 0; i < renderers.Count; i++)
+        {
+            var (sr, baseColor) = renderers[i];
+            if (sr == null) continue;
+            baseColor.a *= alpha;
+            sr.color = baseColor;
+        }
+        if (trackLine != null)
+        {
+            trackBaseColor.a *= alpha;
+            trackLine.startColor = trackBaseColor;
+            trackLine.endColor = trackBaseColor;
+        }
     }
 }
