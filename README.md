@@ -4,6 +4,10 @@
   <img src="Screenshots/Logo.jpg" alt="Sketch Train Logo" width="240"/>
 </p>
 
+<p align="center">
+  <a href="https://yandex.ru/games/app/667354?draft=true"><b>Play in Browser (Yandex Games)</b></a>
+</p>
+
 **Sketch Train** is a 2D physics-based puzzle game in a hand-drawn notebook paper aesthetic. Draw custom rail segments across gaps, avoid decoy trap tracks, keep your coal cargo inside the wagon, and guide the steam locomotive safely to the station.
 
 ## Screenshots
